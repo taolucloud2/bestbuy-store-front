@@ -1,28 +1,18 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { fetchOrder, formatPrice, submitOrder } from "../api";
+import {
+  fetchOrder,
+  formatPrice,
+  getCustomerId,
+  submitOrder,
+  trackEvent,
+} from "../api";
 import { useCart } from "../CartContext";
 import ProductImage from "../components/ProductImage";
 import QuantityInput from "../components/QuantityInput";
 import { PlacedOrder } from "../types";
 
 type Status = "idle" | "submitting" | "success" | "error";
-
-/** Returns this browser's customer id, creating and saving one on the first order. */
-function getCustomerId(): string {
-  const key = "customerId";
-  try {
-    let id = localStorage.getItem(key);
-    if (!id) {
-      id = Math.floor(Math.random() * 10_000_000_000).toString();
-      localStorage.setItem(key, id);
-    }
-    return id;
-  } catch {
-    // Storage can be blocked (for example in private browsing): fall back to a random id
-    return Math.floor(Math.random() * 10_000_000_000).toString();
-  }
-}
 
 export default function ShoppingCart() {
   const { items, total, updateQuantity, removeFromCart, clearCart } = useCart();
@@ -32,7 +22,6 @@ export default function ShoppingCart() {
   async function handleCheckout() {
     setStatus("submitting");
     try {
-      // Like the original store-front, plus the product name for store-admin
       const order = await submitOrder({
         customerId: getCustomerId(),
         items: items.map((item) => ({
@@ -42,6 +31,8 @@ export default function ShoppingCart() {
           quantity: item.quantity,
         })),
       });
+      // Only record checkout after the order was accepted
+      trackEvent("checkout", { orderId: order.id });
       setPlacedOrder(order);
       clearCart();
       setStatus("success");

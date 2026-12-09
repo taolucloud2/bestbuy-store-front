@@ -1,6 +1,6 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import { formatPrice } from "../api";
+import { formatPrice, trackEvent } from "../api";
 import { useCart } from "../CartContext";
 import ProductImage from "../components/ProductImage";
 import QuantityInput from "../components/QuantityInput";
@@ -17,9 +17,20 @@ export default function ProductDetail({ products, loading }: Props) {
   const [quantity, setQuantity] = useState(1);
   const [added, setAdded] = useState(false);
 
+  const product = products.find((p) => p.id === Number(id));
+
+  // Record a product view once the product is known
+  useEffect(() => {
+    if (product) {
+      trackEvent("product_view", {
+        productId: product.id,
+        productName: product.name,
+      });
+    }
+  }, [product?.id]);
+
   if (loading) return <p className="status">Loading product...</p>;
 
-  const product = products.find((p) => p.id === Number(id));
   if (!product) {
     return (
       <div className="status">
@@ -33,6 +44,10 @@ export default function ProductDetail({ products, loading }: Props) {
 
   function handleAdd() {
     addToCart(product!, quantity);
+    trackEvent("add_to_cart", {
+      productId: product!.id,
+      productName: product!.name,
+    });
     setAdded(true);
     setTimeout(() => setAdded(false), 1500);
   }
