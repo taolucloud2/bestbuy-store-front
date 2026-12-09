@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { formatPrice } from "../api";
+import { formatPrice, trackEvent } from "../api";
 import { useCart } from "../CartContext";
 import { Product } from "../types";
 import ProductImage from "./ProductImage";
@@ -13,6 +13,10 @@ export default function ProductCard({ product }: { product: Product }) {
 
   function handleAdd() {
     addToCart(product, quantity);
+    trackEvent("add_to_cart", {
+      productId: product.id,
+      productName: product.name,
+    });
     setQuantity(1);
     // Show "Added" for a moment as feedback
     setAdded(true);
